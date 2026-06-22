@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="water_blue">#2196F3</color>
+    <color name="water_blue_dark">#1565C0</color>
+    <color name="water_blue_light">#BBDEFB</color>
+    <color name="teal">#00BCD4</color>
+    <color name="teal_dark">#00838F</color>
+    <color name="orange_accent">#FF9800</color>
+    <color name="orange_accent_dark">#E65100</color>
+    <color name="background">#F0F8FF</color>
+    <color name="background_card">#FFFFFF</color>
+    <color name="progress_start">#4FC3F7</color>
+    <color name="progress_end">#0288D1</color>
+    <color name="success_green">#4CAF50</color>
+    <color name="success_green_dark">#2E7D32</color>
+    <color name="text_primary">#212121</color>
+    <color name="text_secondary">#757575</color>
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="ripple_water">#402196F3</color>
+    <color name="widget_background">#E3F2FD</color>
+    <color name="widget_progress_track">#B3E5FC</color>
+</resources>

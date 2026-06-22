@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/water_blue</item>
+        <item name="colorPrimaryDark">@color/water_blue_dark</item>
+        <item name="colorAccent">@color/teal</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/water_blue_dark</item>
+        <item name="android:navigationBarColor">@color/water_blue_dark</item>
+    </style>
+
+    <style name="TitleText">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="SubtitleText">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="CircularProgress">
+        <item name="android:indeterminate">false</item>
+        <item name="android:max">100</item>
+        <item name="android:progressDrawable">@drawable/progress_ring</item>
+    </style>
+</resources>

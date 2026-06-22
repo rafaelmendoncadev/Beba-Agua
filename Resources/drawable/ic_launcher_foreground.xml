@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Background circle - water blue -->
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M54,54m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0" />
+    <!-- Water wave at bottom -->
+    <path
+        android:fillColor="#BBDEFB"
+        android:pathData="M0,70 Q27,60 54,70 Q81,80 108,70 L108,108 L0,108 Z" />
+    <!-- Water drop -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,25 C54,25 38,45 38,55 C38,63.8 45.2,71 54,71 C62.8,71 70,63.8 70,55 C70,45 54,25 54,25 Z" />
+    <!-- Drop highlight -->
+    <path
+        android:fillColor="#E3F2FD"
+        android:pathData="M48,52 C48,48 54,38 54,38 C54,38 46,50 46,55 C46,59.4 49.6,63 54,63 C54,63 48,58 48,52 Z" />
+</vector>

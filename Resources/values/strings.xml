@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Beba Água</string>
+    <string name="app_text">Hello, Android!</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Início</string>
+    <string name="nav_history">Histórico</string>
+    <string name="nav_settings">Configurações</string>
+
+    <!-- Home -->
+    <string name="daily_progress">Progresso diário</string>
+    <string name="ml_of">de %d ml</string>
+    <string name="goal_reached">Meta atingida!</string>
+    <string name="log_water">Registrar água</string>
+    <string name="water_logged">Água registrada!</string>
+
+    <!-- History -->
+    <string name="history_title">Histórico</string>
+    <string name="last_7_days">Últimos 7 dias</string>
+    <string name="last_30_days">Últimos 30 dias</string>
+    <string name="daily_total">Total diário: %d ml</string>
+    <string name="no_data">Sem dados</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Configurações</string>
+    <string name="daily_goal">Meta diária</string>
+    <string name="daily_goal_summary">Defina sua meta de consumo diário</string>
+    <string name="cup_sizes">Tamanhos de copo</string>
+    <string name="cup_sizes_summary">Personalize os tamanhos disponíveis</string>
+    <string name="reminders">Lembretes</string>
+    <string name="reminders_summary">Receba lembretes para beber água</string>
+    <string name="reminder_interval">Intervalo dos lembretes</string>
+    <string name="minutes">minutos</string>
+
+    <!-- Cup sizes -->
+    <string name="add_cup_size">Adicionar tamanho</string>
+    <string name="edit_cup_size">Editar tamanho</string>
+    <string name="cup_name">Nome</string>
+    <string name="cup_amount_ml">Quantidade (ml)</string>
+    <string name="delete_cup">Excluir</string>
+    <string name="save">Salvar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="confirm_delete">Tem certeza que deseja excluir?</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Lembretes de água</string>
+    <string name="notification_channel_desc">Lembretes para beber água</string>
+    <string name="notification_title">Hora de beber água!</string>
+    <string name="notification_text">Não esqueça de se hidratar. Beba um copo de água agora.</string>
+
+    <!-- Widget -->
+    <string name="widget_title">Beba Água</string>
+    <string name="widget_progress_text">%1$d / %2$d ml</string>
+</resources>
