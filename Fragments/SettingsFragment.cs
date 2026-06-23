@@ -1,3 +1,4 @@
+using Android.App;
 using Android.OS;
 using Android.Views;
 using Android.Widget;
@@ -13,10 +14,18 @@ namespace Beba_Agua.Fragments
     {
         private EditText _editGoal = null!;
         private Switch _switchReminders = null!;
-        private EditText _editInterval = null!;
+        private Button _btnReminderStart = null!;
+        private Button _btnReminderEnd = null!;
+        private TextView _txtReminderSchedule = null!;
         private Button _btnSave = null!;
+        private Button _btnTestReminder = null!;
         private Button _btnAddCup = null!;
         private LinearLayout _cupListContainer = null!;
+
+        private int _startHour = 8;
+        private int _startMinute = 0;
+        private int _endHour = 22;
+        private int _endMinute = 0;
 
         public override View? OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
@@ -29,13 +38,21 @@ namespace Beba_Agua.Fragments
 
             _editGoal = view.FindViewById<EditText>(Resource.Id.edit_goal)!;
             _switchReminders = view.FindViewById<Switch>(Resource.Id.switch_reminders)!;
-            _editInterval = view.FindViewById<EditText>(Resource.Id.edit_interval)!;
+            _btnReminderStart = view.FindViewById<Button>(Resource.Id.btn_reminder_start)!;
+            _btnReminderEnd = view.FindViewById<Button>(Resource.Id.btn_reminder_end)!;
+            _txtReminderSchedule = view.FindViewById<TextView>(Resource.Id.txt_reminder_schedule)!;
             _btnSave = view.FindViewById<Button>(Resource.Id.btn_save_settings)!;
+            _btnTestReminder = view.FindViewById<Button>(Resource.Id.btn_test_reminder)!;
             _btnAddCup = view.FindViewById<Button>(Resource.Id.btn_add_cup)!;
             _cupListContainer = view.FindViewById<LinearLayout>(Resource.Id.cup_list_container)!;
 
             _btnSave.Click += async (_, _) => await SaveSettingsAsync();
+            _btnTestReminder.Click += (_, _) => TestReminderNow();
             _btnAddCup.Click += (_, _) => ShowAddCupDialog();
+            _btnReminderStart.Click += (_, _) => ShowTimePicker(true);
+            _btnReminderEnd.Click += (_, _) => ShowTimePicker(false);
+            _editGoal.TextChanged += (_, _) => UpdateSchedulePreview();
+            _switchReminders.CheckedChange += (_, _) => UpdateSchedulePreview();
         }
 
         public override async void OnResume()
@@ -51,9 +68,77 @@ namespace Beba_Agua.Fragments
 
             _editGoal.Text = settings.DailyGoalMl.ToString();
             _switchReminders.Checked = settings.ReminderEnabled;
-            _editInterval.Text = settings.ReminderIntervalMinutes.ToString();
+            _startHour = settings.ReminderStartHour;
+            _startMinute = settings.ReminderStartMinute;
+            _endHour = settings.ReminderEndHour;
+            _endMinute = settings.ReminderEndMinute;
+
+            UpdateTimeButtons();
+            UpdateSchedulePreview();
 
             await LoadCupSizesAsync();
+        }
+
+        private void UpdateTimeButtons()
+        {
+            _btnReminderStart.Text = FormatTime(_startHour, _startMinute);
+            _btnReminderEnd.Text = FormatTime(_endHour, _endMinute);
+        }
+
+        private static string FormatTime(int hour, int minute)
+            => $"{hour:D2}:{minute:D2}";
+
+        private void ShowTimePicker(bool isStart)
+        {
+            var dialog = new TimePickerDialog(
+                Activity,
+                (_, e) =>
+                {
+                    if (isStart)
+                    {
+                        _startHour = e.HourOfDay;
+                        _startMinute = e.Minute;
+                    }
+                    else
+                    {
+                        _endHour = e.HourOfDay;
+                        _endMinute = e.Minute;
+                    }
+
+                    UpdateTimeButtons();
+                    UpdateSchedulePreview();
+                },
+                isStart ? _startHour : _endHour,
+                isStart ? _startMinute : _endMinute,
+                true);
+
+            dialog.Show();
+        }
+
+        private void UpdateSchedulePreview()
+        {
+            if (!int.TryParse(_editGoal.Text, out var goal) || goal <= 0)
+            {
+                _txtReminderSchedule.Text = string.Empty;
+                return;
+            }
+
+            var settings = new UserSettings
+            {
+                DailyGoalMl = goal,
+                ReminderStartHour = _startHour,
+                ReminderStartMinute = _startMinute,
+                ReminderEndHour = _endHour,
+                ReminderEndMinute = _endMinute
+            };
+
+            var schedule = ReminderSchedule.Calculate(settings);
+            _txtReminderSchedule.Text = Activity!.GetString(
+                Resource.String.reminder_schedule_info,
+                FormatTime(_startHour, _startMinute),
+                FormatTime(_endHour, _endMinute),
+                schedule.DrinkCount,
+                schedule.IntervalMinutes)!;
         }
 
         private async System.Threading.Tasks.Task LoadCupSizesAsync()
@@ -110,18 +195,32 @@ namespace Beba_Agua.Fragments
                 return;
             }
 
-            if (!int.TryParse(_editInterval.Text, out var interval) || interval <= 0)
+            var startMinutes = _startHour * 60 + _startMinute;
+            var endMinutes = _endHour * 60 + _endMinute;
+            if (startMinutes == endMinutes)
             {
-                Toast.MakeText(Activity, "Intervalo inválido", ToastLength.Short)?.Show();
+                Toast.MakeText(Activity, "Os horários de início e término devem ser diferentes", ToastLength.Short)?.Show();
                 return;
             }
 
             var db = Database.Instance;
             var settings = await db.GetSettingsAsync();
+            var schedule = ReminderSchedule.Calculate(new UserSettings
+            {
+                DailyGoalMl = goal,
+                ReminderStartHour = _startHour,
+                ReminderStartMinute = _startMinute,
+                ReminderEndHour = _endHour,
+                ReminderEndMinute = _endMinute
+            });
 
             settings.DailyGoalMl = goal;
             settings.ReminderEnabled = _switchReminders.Checked;
-            settings.ReminderIntervalMinutes = interval;
+            settings.ReminderStartHour = _startHour;
+            settings.ReminderStartMinute = _startMinute;
+            settings.ReminderEndHour = _endHour;
+            settings.ReminderEndMinute = _endMinute;
+            settings.ReminderIntervalMinutes = schedule.IntervalMinutes;
 
             await db.UpdateSettingsAsync(settings);
 
@@ -129,12 +228,18 @@ namespace Beba_Agua.Fragments
 
             if (settings.ReminderEnabled)
             {
-                ReminderService.ScheduleReminder(Activity!, settings.ReminderIntervalMinutes);
+                ReminderService.ScheduleReminder(Activity!, settings, schedule);
             }
             else
             {
                 ReminderService.CancelReminder(Activity!);
             }
+        }
+
+        private void TestReminderNow()
+        {
+            ReminderService.ShowReminder(Activity!);
+            Toast.MakeText(Activity, Resource.String.test_reminder_sent, ToastLength.Short)?.Show();
         }
 
         private void ShowAddCupDialog()

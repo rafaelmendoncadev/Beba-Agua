@@ -12,7 +12,8 @@ namespace Beba_Agua.Services
 
             try
             {
-                ReminderService.ShowReminderNotification(context);
+                ReminderService.ShowReminder(context);
+                ReminderService.ScheduleNextReminder(context);
             }
             catch (Exception ex)
             {

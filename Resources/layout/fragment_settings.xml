@@ -100,19 +100,52 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/reminder_interval"
+            android:text="@string/reminder_start_time"
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/text_small"
             android:layout_marginBottom="@dimen/spacing_xs" />
 
-        <EditText
-            android:id="@+id/edit_interval"
+        <Button
+            android:id="@+id/btn_reminder_start"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="number"
-            android:hint="60"
+            android:text="08:00"
+            android:textColor="@color/text_on_primary"
             android:background="@drawable/bg_card"
-            android:padding="@dimen/spacing_md"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/reminder_end_time"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_small"
+            android:layout_marginBottom="@dimen/spacing_xs" />
+
+        <Button
+            android:id="@+id/btn_reminder_end"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="22:00"
+            android:textColor="@color/text_on_primary"
+            android:background="@drawable/bg_card"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <TextView
+            android:id="@+id/txt_reminder_schedule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_small"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/btn_test_reminder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/test_reminder"
+            android:textColor="@color/text_on_primary"
+            android:background="@drawable/bg_card"
             android:layout_marginBottom="@dimen/spacing_lg" />
 
         <Button

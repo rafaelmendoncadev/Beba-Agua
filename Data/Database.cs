@@ -25,12 +25,37 @@ namespace Beba_Agua.Data
             await _instance._database.CreateTableAsync<WaterLog>();
             await _instance._database.CreateTableAsync<CupSize>();
             await _instance._database.CreateTableAsync<UserSettings>();
+            await _instance.MigrateSettingsAsync();
             await _instance.SeedDefaultsAsync();
         }
 
         private Database(string dbPath)
         {
             _database = new SQLiteAsyncConnection(dbPath);
+        }
+
+        private async Task MigrateSettingsAsync()
+        {
+            var columns = new[]
+            {
+                ("ReminderStartHour", "8"),
+                ("ReminderStartMinute", "0"),
+                ("ReminderEndHour", "22"),
+                ("ReminderEndMinute", "0")
+            };
+
+            foreach (var (column, defaultValue) in columns)
+            {
+                try
+                {
+                    await _database.ExecuteAsync(
+                        $"ALTER TABLE UserSettings ADD COLUMN {column} INTEGER NOT NULL DEFAULT {defaultValue}");
+                }
+                catch (SQLiteException)
+                {
+                    // Column already exists.
+                }
+            }
         }
 
         private async Task SeedDefaultsAsync()
@@ -42,7 +67,11 @@ namespace Beba_Agua.Data
                 {
                     DailyGoalMl = 2000,
                     ReminderEnabled = true,
-                    ReminderIntervalMinutes = 60
+                    ReminderIntervalMinutes = 60,
+                    ReminderStartHour = 8,
+                    ReminderStartMinute = 0,
+                    ReminderEndHour = 22,
+                    ReminderEndMinute = 0
                 });
             }
 

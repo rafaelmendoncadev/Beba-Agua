@@ -25,4 +25,11 @@
         <item name="android:max">100</item>
         <item name="android:progressDrawable">@drawable/progress_ring</item>
     </style>
+
+    <style name="ReminderDialogTheme" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
 </resources>
