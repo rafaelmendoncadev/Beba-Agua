@@ -20,5 +20,7 @@ namespace Beba_Agua.Models
         public int ReminderEndHour { get; set; } = 22;
 
         public int ReminderEndMinute { get; set; } = 0;
+
+        public int PreferredCupSizeId { get; set; } = 0;
     }
 }

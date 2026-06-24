@@ -32,7 +32,10 @@
     <string name="reminders_summary">Receba lembretes para beber água no horário escolhido</string>
     <string name="reminder_start_time">Horário de início</string>
     <string name="reminder_end_time">Horário de término</string>
-    <string name="reminder_schedule_info">Entre %1$s e %2$s você deve beber água %3$d vezes (a cada %4$d minutos)</string>
+    <string name="reminder_schedule_info">Entre %1$s e %2$s você deve beber água %3$d vezes de %5$d ml (a cada %4$d minutos)</string>
+    <string name="preferred_cup_size">Copo ou garrafa padrão</string>
+    <string name="preferred_cup_size_summary">Usado para calcular quantas vezes beber água por dia</string>
+    <string name="exact_alarm_permission_needed">Para lembretes precisos, ative &quot;Alarmes e lembretes&quot; nas configurações do sistema</string>
     <string name="test_reminder">Testar lembrete agora</string>
     <string name="test_reminder_sent">Lembrete de teste enviado!</string>
     <string name="reminder_interval">Intervalo calculado</string>
@@ -53,6 +56,7 @@
     <string name="notification_channel_desc">Lembretes para beber água</string>
     <string name="notification_title">Hora de beber água!</string>
     <string name="notification_text">Não esqueça de se hidratar. Beba um copo de água agora.</string>
+    <string name="notification_text_with_amount">Beba %1$d ml de água agora para manter sua meta diária.</string>
     <string name="reminder_ok">OK</string>
 
     <!-- Widget -->

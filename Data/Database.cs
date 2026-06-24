@@ -18,6 +18,11 @@ namespace Beba_Agua.Data
             }
         }
 
+        public static string GetDatabasePath() =>
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "beba_agua.db3");
+
         public static async Task InitializeAsync(string dbPath)
         {
             if (_instance != null) return;
@@ -41,7 +46,8 @@ namespace Beba_Agua.Data
                 ("ReminderStartHour", "8"),
                 ("ReminderStartMinute", "0"),
                 ("ReminderEndHour", "22"),
-                ("ReminderEndMinute", "0")
+                ("ReminderEndMinute", "0"),
+                ("PreferredCupSizeId", "0")
             };
 
             foreach (var (column, defaultValue) in columns)
@@ -63,7 +69,7 @@ namespace Beba_Agua.Data
             var settings = await _database.Table<UserSettings>().FirstOrDefaultAsync();
             if (settings == null)
             {
-                await _database.InsertAsync(new UserSettings
+                settings = new UserSettings
                 {
                     DailyGoalMl = 2000,
                     ReminderEnabled = true,
@@ -72,7 +78,8 @@ namespace Beba_Agua.Data
                     ReminderStartMinute = 0,
                     ReminderEndHour = 22,
                     ReminderEndMinute = 0
-                });
+                };
+                await _database.InsertAsync(settings);
             }
 
             var cupCount = await _database.Table<CupSize>().CountAsync();
@@ -86,6 +93,20 @@ namespace Beba_Agua.Data
                     new() { Name = "Litro", AmountMl = 1000, IconRes = "ic_water_drop" }
                 };
                 await _database.InsertAllAsync(defaults);
+            }
+
+            if (settings.PreferredCupSizeId == 0)
+            {
+                var defaultCup = await _database.Table<CupSize>()
+                    .Where(c => c.AmountMl == 250)
+                    .FirstOrDefaultAsync()
+                    ?? await _database.Table<CupSize>().FirstOrDefaultAsync();
+
+                if (defaultCup != null)
+                {
+                    settings.PreferredCupSizeId = defaultCup.Id;
+                    await _database.UpdateAsync(settings);
+                }
             }
         }
 
@@ -167,6 +188,24 @@ namespace Beba_Agua.Data
         public Task<int> UpdateSettingsAsync(UserSettings settings)
         {
             return _database.UpdateAsync(settings);
+        }
+
+        public async Task<int> GetPreferredCupMlAsync(UserSettings settings)
+        {
+            if (settings.PreferredCupSizeId > 0)
+            {
+                var cup = await _database.Table<CupSize>()
+                    .Where(c => c.Id == settings.PreferredCupSizeId)
+                    .FirstOrDefaultAsync();
+                if (cup != null)
+                    return cup.AmountMl;
+            }
+
+            var cups = await GetCupSizesAsync();
+            if (cups.Count > 0)
+                return cups.OrderBy(c => c.AmountMl).First().AmountMl;
+
+            return 250;
         }
     }
 }

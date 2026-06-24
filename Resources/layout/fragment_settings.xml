@@ -72,6 +72,29 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:layout_marginBottom="@dimen/spacing_md" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/preferred_cup_size"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_medium"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/preferred_cup_size_summary"
+            style="@style/SubtitleText"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Spinner
+            android:id="@+id/spinner_preferred_cup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_md"
             android:layout_marginBottom="@dimen/spacing_lg" />
 
         <TextView

@@ -6,6 +6,14 @@
       android:enabled="true"
       android:exported="false" />
     <receiver
+      android:name="beba_agua.Services.BootReceiver"
+      android:enabled="true"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+      </intent-filter>
+    </receiver>
+    <receiver
       android:name="beba_agua.Widget.WaterWidgetProvider"
       android:label="@string/widget_title"
       android:exported="true">

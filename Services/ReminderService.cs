@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Media;
 using Android.OS;
+using Beba_Agua.Data;
 using Beba_Agua.Models;
 
 namespace Beba_Agua.Services
@@ -23,6 +24,7 @@ namespace Beba_Agua.Services
         private const string KeyEndHour = "reminder_end_hour";
         private const string KeyEndMinute = "reminder_end_minute";
         private const string KeyIntervalMinutes = "reminder_interval_minutes";
+        private const string KeyCupMl = "reminder_cup_ml";
 
         public static void CreateNotificationChannel(Context context)
         {
@@ -48,7 +50,28 @@ namespace Beba_Agua.Services
 #pragma warning restore CA1416
         }
 
-        public static void SaveSettingsToPrefs(Context context, UserSettings settings, ReminderSchedule schedule)
+        public static async Task SyncFromDatabaseAsync(Context context)
+        {
+            try
+            {
+                await Database.InitializeAsync(Database.GetDatabasePath());
+                var db = Database.Instance;
+                var settings = await db.GetSettingsAsync();
+                var cupMl = await db.GetPreferredCupMlAsync(settings);
+                var schedule = ReminderSchedule.Calculate(settings, cupMl);
+
+                if (settings.ReminderEnabled)
+                    ScheduleReminder(context, settings, schedule, cupMl);
+                else
+                    CancelAlarm(context);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"SyncFromDatabaseAsync error: {ex}");
+            }
+        }
+
+        public static void SaveSettingsToPrefs(Context context, UserSettings settings, ReminderSchedule schedule, int cupMl)
         {
             var prefs = context.GetSharedPreferences(PrefsName, FileCreationMode.Private);
             prefs?.Edit()?
@@ -59,6 +82,7 @@ namespace Beba_Agua.Services
                 .PutInt(KeyEndHour, settings.ReminderEndHour)?
                 .PutInt(KeyEndMinute, settings.ReminderEndMinute)?
                 .PutInt(KeyIntervalMinutes, schedule.IntervalMinutes)?
+                .PutInt(KeyCupMl, cupMl)?
                 .Apply();
         }
 
@@ -77,10 +101,16 @@ namespace Beba_Agua.Services
             };
         }
 
-        public static void ScheduleReminder(Context context, UserSettings settings, ReminderSchedule schedule)
+        public static int LoadCupMlFromPrefs(Context context)
         {
-            CancelReminder(context);
-            SaveSettingsToPrefs(context, settings, schedule);
+            var prefs = context.GetSharedPreferences(PrefsName, FileCreationMode.Private);
+            return prefs?.GetInt(KeyCupMl, 250) ?? 250;
+        }
+
+        public static void ScheduleReminder(Context context, UserSettings settings, ReminderSchedule schedule, int cupMl)
+        {
+            CancelAlarm(context);
+            SaveSettingsToPrefs(context, settings, schedule, cupMl);
 
             if (!settings.ReminderEnabled)
                 return;
@@ -94,7 +124,8 @@ namespace Beba_Agua.Services
             if (!settings.ReminderEnabled)
                 return;
 
-            var schedule = ReminderSchedule.Calculate(settings);
+            var cupMl = LoadCupMlFromPrefs(context);
+            var schedule = ReminderSchedule.Calculate(settings, cupMl);
             var nextTime = schedule.GetNextReminderTime(DateTime.Now);
             if (nextTime == null)
                 return;
@@ -131,7 +162,7 @@ namespace Beba_Agua.Services
 #pragma warning restore CA1416
         }
 
-        public static void CancelReminder(Context context)
+        public static void CancelAlarm(Context context)
         {
             var alarmManager = context.GetSystemService(Context.AlarmService) as AlarmManager;
             if (alarmManager == null)
@@ -145,14 +176,46 @@ namespace Beba_Agua.Services
                 PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)!;
 
             alarmManager.Cancel(pendingIntent);
+        }
+
+        public static void CancelReminder(Context context)
+        {
+            CancelAlarm(context);
 
             var prefs = context.GetSharedPreferences(PrefsName, FileCreationMode.Private);
             prefs?.Edit()?.PutBoolean(KeyReminderActive, false)?.Apply();
         }
 
-        public static void ShowReminder(Context context)
+        public static bool CanScheduleExactAlarms(Context context)
+        {
+#pragma warning disable CA1416
+            if (Build.VERSION.SdkInt < BuildVersionCodes.S)
+                return true;
+
+            var alarmManager = context.GetSystemService(Context.AlarmService) as AlarmManager;
+            return alarmManager?.CanScheduleExactAlarms() ?? false;
+#pragma warning restore CA1416
+        }
+
+        public static void RequestExactAlarmPermission(Context context)
+        {
+#pragma warning disable CA1416
+            if (Build.VERSION.SdkInt < BuildVersionCodes.S)
+                return;
+
+            var intent = new Intent(Android.Provider.Settings.ActionRequestScheduleExactAlarm);
+            intent.SetData(Android.Net.Uri.Parse($"package:{context.PackageName}"));
+            intent.SetFlags(ActivityFlags.NewTask);
+            context.StartActivity(intent);
+#pragma warning restore CA1416
+        }
+
+        public static void ShowReminder(Context context, int cupMl = 0)
         {
             CreateNotificationChannel(context);
+
+            if (cupMl <= 0)
+                cupMl = LoadCupMlFromPrefs(context);
 
             var activityIntent = CreateReminderActivityIntent(context);
             var fullScreenPendingIntent = PendingIntent.GetActivity(
@@ -171,9 +234,10 @@ namespace Beba_Agua.Services
             }
 
 #pragma warning disable CA1416
+            var notificationText = context.GetString(Resource.String.notification_text_with_amount, cupMl);
             var notificationBuilder = new Notification.Builder(context, ChannelId)
                 .SetContentTitle(context.GetString(Resource.String.notification_title))
-                .SetContentText(context.GetString(Resource.String.notification_text))
+                .SetContentText(notificationText)
                 .SetSmallIcon(Resource.Drawable.ic_water_drop)
                 .SetContentIntent(fullScreenPendingIntent)
                 .SetAutoCancel(true)

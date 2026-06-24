@@ -21,11 +21,13 @@ namespace Beba_Agua.Fragments
         private Button _btnTestReminder = null!;
         private Button _btnAddCup = null!;
         private LinearLayout _cupListContainer = null!;
+        private Spinner _spinnerPreferredCup = null!;
 
         private int _startHour = 8;
         private int _startMinute = 0;
         private int _endHour = 22;
         private int _endMinute = 0;
+        private List<CupSize> _cupSizes = new();
 
         public override View? OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
@@ -45,6 +47,7 @@ namespace Beba_Agua.Fragments
             _btnTestReminder = view.FindViewById<Button>(Resource.Id.btn_test_reminder)!;
             _btnAddCup = view.FindViewById<Button>(Resource.Id.btn_add_cup)!;
             _cupListContainer = view.FindViewById<LinearLayout>(Resource.Id.cup_list_container)!;
+            _spinnerPreferredCup = view.FindViewById<Spinner>(Resource.Id.spinner_preferred_cup)!;
 
             _btnSave.Click += async (_, _) => await SaveSettingsAsync();
             _btnTestReminder.Click += (_, _) => TestReminderNow();
@@ -53,6 +56,7 @@ namespace Beba_Agua.Fragments
             _btnReminderEnd.Click += (_, _) => ShowTimePicker(false);
             _editGoal.TextChanged += (_, _) => UpdateSchedulePreview();
             _switchReminders.CheckedChange += (_, _) => UpdateSchedulePreview();
+            _spinnerPreferredCup.ItemSelected += (_, _) => UpdateSchedulePreview();
         }
 
         public override async void OnResume()
@@ -74,9 +78,8 @@ namespace Beba_Agua.Fragments
             _endMinute = settings.ReminderEndMinute;
 
             UpdateTimeButtons();
+            await LoadCupSizesAsync(settings.PreferredCupSizeId);
             UpdateSchedulePreview();
-
-            await LoadCupSizesAsync();
         }
 
         private void UpdateTimeButtons()
@@ -115,6 +118,22 @@ namespace Beba_Agua.Fragments
             dialog.Show();
         }
 
+        private int GetSelectedCupMl()
+        {
+            var position = _spinnerPreferredCup.SelectedItemPosition;
+            if (position >= 0 && position < _cupSizes.Count)
+                return _cupSizes[position].AmountMl;
+            return 250;
+        }
+
+        private CupSize? GetSelectedCup()
+        {
+            var position = _spinnerPreferredCup.SelectedItemPosition;
+            if (position >= 0 && position < _cupSizes.Count)
+                return _cupSizes[position];
+            return null;
+        }
+
         private void UpdateSchedulePreview()
         {
             if (!int.TryParse(_editGoal.Text, out var goal) || goal <= 0)
@@ -123,6 +142,7 @@ namespace Beba_Agua.Fragments
                 return;
             }
 
+            var cupMl = GetSelectedCupMl();
             var settings = new UserSettings
             {
                 DailyGoalMl = goal,
@@ -132,23 +152,24 @@ namespace Beba_Agua.Fragments
                 ReminderEndMinute = _endMinute
             };
 
-            var schedule = ReminderSchedule.Calculate(settings);
+            var schedule = ReminderSchedule.Calculate(settings, cupMl);
             _txtReminderSchedule.Text = Activity!.GetString(
                 Resource.String.reminder_schedule_info,
                 FormatTime(_startHour, _startMinute),
                 FormatTime(_endHour, _endMinute),
                 schedule.DrinkCount,
-                schedule.IntervalMinutes)!;
+                schedule.IntervalMinutes,
+                cupMl)!;
         }
 
-        private async System.Threading.Tasks.Task LoadCupSizesAsync()
+        private async System.Threading.Tasks.Task LoadCupSizesAsync(int preferredCupSizeId)
         {
             var db = Database.Instance;
-            var cups = await db.GetCupSizesAsync();
+            _cupSizes = await db.GetCupSizesAsync();
 
             _cupListContainer.RemoveAllViews();
 
-            foreach (var cup in cups)
+            foreach (var cup in _cupSizes)
             {
                 var row = new LinearLayout(Activity)
                 {
@@ -177,14 +198,31 @@ namespace Beba_Agua.Fragments
                 };
                 btnDelete.Click += async (_, _) =>
                 {
+                    if (GetSelectedCup()?.Id == cup.Id && _cupSizes.Count > 1)
+                    {
+                        Toast.MakeText(Activity, "Selecione outro copo padrão antes de excluir", ToastLength.Short)?.Show();
+                        return;
+                    }
+
                     await Database.Instance.DeleteCupSizeAsync(cup);
-                    await LoadCupSizesAsync();
+                    await LoadSettingsAsync();
                 };
 
                 row.AddView(txtInfo);
                 row.AddView(btnDelete);
                 _cupListContainer.AddView(row);
             }
+
+            var labels = _cupSizes.Select(c => $"{c.Name} ({c.AmountMl} ml)").ToList();
+            var adapter = new ArrayAdapter<string>(Activity!, Android.Resource.Layout.SimpleSpinnerItem, labels);
+            adapter.SetDropDownViewResource(Android.Resource.Layout.SimpleSpinnerDropDownItem);
+            _spinnerPreferredCup.Adapter = adapter;
+
+            var preferredIndex = _cupSizes.FindIndex(c => c.Id == preferredCupSizeId);
+            if (preferredIndex >= 0)
+                _spinnerPreferredCup.SetSelection(preferredIndex);
+            else if (_cupSizes.Count > 0)
+                _spinnerPreferredCup.SetSelection(0);
         }
 
         private async System.Threading.Tasks.Task SaveSettingsAsync()
@@ -192,6 +230,12 @@ namespace Beba_Agua.Fragments
             if (!int.TryParse(_editGoal.Text, out var goal) || goal <= 0)
             {
                 Toast.MakeText(Activity, "Meta inválida", ToastLength.Short)?.Show();
+                return;
+            }
+
+            if (_cupSizes.Count == 0)
+            {
+                Toast.MakeText(Activity, "Adicione pelo menos um tamanho de copo", ToastLength.Short)?.Show();
                 return;
             }
 
@@ -203,6 +247,14 @@ namespace Beba_Agua.Fragments
                 return;
             }
 
+            var selectedCup = GetSelectedCup();
+            if (selectedCup == null)
+            {
+                Toast.MakeText(Activity, "Selecione um copo ou garrafa padrão", ToastLength.Short)?.Show();
+                return;
+            }
+
+            var cupMl = selectedCup.AmountMl;
             var db = Database.Instance;
             var settings = await db.GetSettingsAsync();
             var schedule = ReminderSchedule.Calculate(new UserSettings
@@ -212,7 +264,7 @@ namespace Beba_Agua.Fragments
                 ReminderStartMinute = _startMinute,
                 ReminderEndHour = _endHour,
                 ReminderEndMinute = _endMinute
-            });
+            }, cupMl);
 
             settings.DailyGoalMl = goal;
             settings.ReminderEnabled = _switchReminders.Checked;
@@ -221,6 +273,7 @@ namespace Beba_Agua.Fragments
             settings.ReminderEndHour = _endHour;
             settings.ReminderEndMinute = _endMinute;
             settings.ReminderIntervalMinutes = schedule.IntervalMinutes;
+            settings.PreferredCupSizeId = selectedCup.Id;
 
             await db.UpdateSettingsAsync(settings);
 
@@ -228,7 +281,13 @@ namespace Beba_Agua.Fragments
 
             if (settings.ReminderEnabled)
             {
-                ReminderService.ScheduleReminder(Activity!, settings, schedule);
+                ReminderService.ScheduleReminder(Activity!, settings, schedule, cupMl);
+
+                if (!ReminderService.CanScheduleExactAlarms(Activity!))
+                {
+                    Toast.MakeText(Activity, Resource.String.exact_alarm_permission_needed, ToastLength.Long)?.Show();
+                    ReminderService.RequestExactAlarmPermission(Activity!);
+                }
             }
             else
             {
@@ -238,7 +297,8 @@ namespace Beba_Agua.Fragments
 
         private void TestReminderNow()
         {
-            ReminderService.ShowReminder(Activity!);
+            var cupMl = GetSelectedCupMl();
+            ReminderService.ShowReminder(Activity!, cupMl);
             Toast.MakeText(Activity, Resource.String.test_reminder_sent, ToastLength.Short)?.Show();
         }
 
@@ -282,7 +342,7 @@ namespace Beba_Agua.Fragments
                     AmountMl = amount
                 });
 
-                await LoadCupSizesAsync();
+                await LoadSettingsAsync();
             });
 
             dialog.SetNegativeButton(Resource.String.cancel, (_, _) => { });

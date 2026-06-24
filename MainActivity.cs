@@ -30,9 +30,7 @@ namespace Beba_Agua
             {
                 base.OnCreate(savedInstanceState);
 
-                var dbPath = System.IO.Path.Combine(
-                    System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
-                    "beba_agua.db3");
+                var dbPath = Database.GetDatabasePath();
                 await Database.InitializeAsync(dbPath);
 
                 SetContentView(Resource.Layout.activity_main);
@@ -51,6 +49,7 @@ namespace Beba_Agua
 
                 RequestNotificationPermission();
                 ReminderService.CreateNotificationChannel(this);
+                await ReminderService.SyncFromDatabaseAsync(this);
             }
             catch (Exception ex)
             {
